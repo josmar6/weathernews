@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>WeatherFeed</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/stylesheet.css') }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>
+      <circle cx='32' cy='32' r='30' fill='%232c7a6e'/>
+      <circle cx='32' cy='32' r='26' fill='none' stroke='rgba(255,255,255,0.15)' stroke-width='2'/>
+      <text x='32' y='36' text-anchor='middle' dominant-baseline='middle' fill='white' font-size='26' font-weight='800' font-family='Inter, Arial, sans-serif' letter-spacing='1'>WF</text>
+    </svg>">
+    <!-- Bootstrap 5 + Icons + Google Fonts -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+       
+    </style>
+</head>
+<body>
+<div class="content-wrapper">
+    <div class="main-container">
+        <div class="text-center mb-4">
+            <h1 class="display-4 fw-bold mt-2" style="color: #1e5a6b; letter-spacing: -0.5px;">WeatherFeed</h1>
+            <p class="subtitle">
+    <i class="bi bi-globe-americas me-1"></i>
+    Weather updates and global news in one place
+</p>
+        </div>
+        
+        <!-- REDESIGNED STACKED SEARCH SECTION -->
+        <div class="row justify-content-center mb-5 search-section">
+            <div class="col-lg-7 col-md-9">
+                <form method="POST" id="mainForm" novalidate autocomplete="off">
+                    <div class="search-card">
+                        <div class="row g-2">
+                            <!-- City -->
+                            <div class="col-md-6">
+                                <div class="input-modern-wrapper">
+                                    <i class="bi bi-geo-alt-fill input-icon"></i>
+                                    <input type="text" name="city" id="cityInput" class="form-control-modern" placeholder="City name: Manila, New York, Tokyo">
+                                </div>
+                                <div class="error-container">
+                                    <div id="cityErrorMsg" class="field-error-msg" style="display:none;">
+                                        Please enter a city name.
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Topic -->
+                            <div class="col-md-6">
+                                <div class="input-modern-wrapper">
+                                    <i class="bi bi-newspaper input-icon"></i>
+                                    <input type="text" name="topic" id="topicInput" class="form-control-modern" placeholder="News topic: technology, sports, entertainment">
+                                </div>
+                                <div class="error-container">
+                                    <div id="topicErrorMsg" class="field-error-msg" style="display:none;">
+                                        Please enter a news topic.
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Button BELOW -->
+                            <div class="col-12 mt-2">
+                                <button type="submit" class="btn-search-modern w-100" id="searchBtn">
+                                    <span class="btn-text">
+                                        <i class="bi bi-search"></i> Search
+                                    </span>
+                                    <span class="spinner-border spinner-border-sm ms-2 d-none" id="loadingSpinner" role="status"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <div class="info-badge">
+                            <i class="bi bi-info-circle-fill"></i> Tips: both fields needed — try "Tacloban" + "Technology"
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TWO CARDS: weather + news -->
+        <div class="row g-4">
+            <!-- WEATHER CARD -->
+            <div class="col-md-6">
+                <div class="weather-card">
+                    <div class="card-header-soft">
+                        <i class="bi bi-cloud-sun-fill"></i> 
+                        <span>City Weather Forecast for Today</span>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if weather %}
+                            <div class="weather-main">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                    <div>
+                                        <div class="city-name">{{ weather.city }}</div>
+                                        <div class="text-muted small"><i class="bi bi-pin-map-fill me-1"></i> {{ weather.country }}</div>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="temp-large">{{ weather.temperature }}°C</div>
+                                        <div class="condition-badge mt-1">{{ weather.condition }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <div class="weather-info-row">
+                                    <span class="info-label"><i class="bi bi-thermometer-half"></i> Feels like</span>
+                                    <span class="info-value">{{ weather.feels_like if weather.feels_like else weather.temperature }}°C</span>
+                                </div>
+                                <div class="weather-info-row">
+                                    <span class="info-label"><i class="bi bi-droplet"></i> Humidity</span>
+                                    <span class="info-value">{{ weather.humidity if weather.humidity else '—' }}%</span>
+                                </div>
+                                <div class="weather-info-row">
+                                    <span class="info-label"><i class="bi bi-wind"></i> Wind speed</span>
+                                    <span class="info-value">{{ weather.wind_speed if weather.wind_speed else '—' }} km/h</span>
+                                </div>
+                            </div>
+                        {% elif weather_error %}
+                            <div class="friendly-error">
+                                <i class="bi bi-cloud-haze2"></i>
+                                <p>{{ weather_error }}</p>
+                                <small>try a city like "Tokyo", "New York", or "Manila"</small>
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <i class="bi bi-compass"></i>
+                                <p class="mt-2 text-secondary">waiting for a city ...<br>type a location above</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% if weather %}
+                    <div class="card-footer bg-transparent border-0 pb-3 pt-0 px-4">
+                        <small class="text-secondary"><i class="bi bi-cloud-check"></i> realtime weather data</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- NEWS CARD -->
+            <div class="col-md-6">
+                <div class="news-card">
+                    <div class="card-header-soft">
+                        <i class="bi bi-newspaper"></i> 
+                        <span>News Coverage · {{ topic if topic else 'General Topics' }}</span>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if news_list %}
+                            <div class="news-scroll">
+                                {% for item in news_list %}
+                                    <div class="news-item-card">
+                                        <div class="news-title">
+                                            <i class="bi bi-chat-right-quote-fill me-1" style="color: #6ab0d6;"></i>
+                                            {{ item.title }}
+                                        </div>
+                                        {% if item.description and item.description != 'No description available.' and item.description|length > 0 and item.description != 'Read this article about ' + topic + ' to learn more.' %}
+                                            <div class="news-desc">
+                                                {{ item.description[:120] }}{% if item.description|length > 120 %}...{% endif %}
+                                            </div>
+                                        {% else %}
+                                            <div class="news-desc text-muted fst-italic">click below to read the full story</div>
+                                        {% endif %}
+                                        <div class="mt-2">
+                                            <a href="{{ item.url }}" target="_blank" class="news-link-btn">
+                                                <i class="bi bi-arrow-right-short"></i> continue reading
+                                            </a>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% elif news_error %}
+                            <div class="friendly-error">
+                                <i class="bi bi-journal-bookmark-fill"></i>
+                                <p>{{ news_error }}</p>
+                                <small>try topics like "science", "Technology", or "climate"</small>
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                <i class="bi bi-bookmarks"></i>
+                                <p class="mt-2 text-secondary">no news yet? pick a topic above!<br> e.g. "music", "learning", "travel"</p>
+                                <div class="mt-2">
+                                    <span class="badge bg-light text-dark p-2 rounded-pill me-1">learning</span>
+                                    <span class="badge bg-light text-dark p-2 rounded-pill me-1">green tech</span>
+                                    <span class="badge bg-light text-dark p-2 rounded-pill">creativity</span>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% if news_list %}
+                    <div class="card-footer bg-transparent border-0 pb-3 pt-0 px-4 d-flex justify-content-between">
+                        <small class="text-secondary"><i class="bi bi-dot"></i> {{ news_list|length }} fresh articles</small>
+                        <small class="text-muted"><i class="bi bi-sparkles"></i> recent</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ENHANCED FOOTER - NO GAPS, FULL BOTTOM, CREDITS + PREFINALS INFO ===== -->
+<footer class="prefinals-footer">
+    <div class="footer-inner">
+        <div class="footer-developers">
+            <i class="bi bi-code-slash"></i> Developer by 
+            <strong>Denielle Rose Irene</strong> <i class="bi bi-suit-heart-fill" style="font-size: 0.7rem;"></i> 
+            <strong>Kenthlie Joy Conos</strong>
+       
+        </div>
+        <div class="footer-meta">
+            <span><i class="bi bi-mortarboard-fill"></i> Prefinals Output · Web & Mail Services</span>
+            <span><i class="bi bi-cloud-sun"></i> WeatherFeed © 2025</span>
+        </div>
+    </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
